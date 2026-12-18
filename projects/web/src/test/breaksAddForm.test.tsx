@@ -32,14 +32,14 @@ describe('BreaksAddForm validation', () => {
     const { fill, submit } = renderForm();
     fill('10:00', '09:00');
     expect(screen.getByText('Die Endzeit muss nach der Startzeit liegen.')).toBeInTheDocument();
-    expect(submit()).toBeDisabled();
+    expect(submit()).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('rejects a break starting before the workday start', () => {
     const { fill, submit } = renderForm();
     fill('07:00', '07:30');
     expect(screen.getByText(/Pause kann nicht vor Dienstbeginn \(08:00\) liegen\./)).toBeInTheDocument();
-    expect(submit()).toBeDisabled();
+    expect(submit()).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('rejects a break overlapping an existing one', () => {
@@ -47,12 +47,28 @@ describe('BreaksAddForm validation', () => {
     const { fill, submit } = renderForm([existing]);
     fill('12:15', '12:45');
     expect(screen.getByText('Diese Pause überschneidet sich mit einer bestehenden Pause.')).toBeInTheDocument();
-    expect(submit()).toBeDisabled();
+    expect(submit()).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps the submit button in the tab order while invalid and ignores clicks', async () => {
+    const { onAdd, fill, submit } = renderForm();
+    fill('10:00', '09:00');
+    expect(submit()).toBeEnabled();
+    expect(submit()).toHaveAttribute('aria-disabled', 'true');
+
+    submit().focus();
+    expect(submit()).toHaveFocus();
+
+    await act(async () => {
+      fireEvent.click(submit());
+    });
+    expect(onAdd).not.toHaveBeenCalled();
   });
 
   it('accepts a valid break and calls onAdd with the parsed times', async () => {
     const { onAdd, fill, submit } = renderForm();
     fill('09:00', '09:30');
+    expect(submit()).not.toHaveAttribute('aria-disabled');
     expect(submit()).toBeEnabled();
 
     await act(async () => {

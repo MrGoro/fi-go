@@ -23,7 +23,7 @@ describe('InputScreen', () => {
     fireEvent.change(timeInput, { target: { value: '23:00' } });
 
     expect(screen.getByText('Die Startzeit darf nicht in der Zukunft liegen.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Startzeit eintragen/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Startzeit eintragen/i })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('submits a valid custom start time', async () => {
