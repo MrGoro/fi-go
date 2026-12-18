@@ -4,7 +4,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { getFunctions, type TaskQueue } from 'firebase-admin/functions';
 import * as admin from 'firebase-admin';
 import * as logger from 'firebase-functions/logger';
-import { WORK_TIME_TARGET_MINUTES, MAX_WORK_LIMIT_MINUTES, calculateManualBreaksMinutes, calculateAppliedBreakMinutes, type BreakRecord } from '@figo/shared';
+import { WORK_TIME_TARGET_MINUTES, MAX_WORK_LIMIT_MINUTES, calculateManualBreaksMinutes, grossTimeForNetTarget, type BreakRecord } from '@figo/shared';
 
 // Initialize Firebase Admin
 admin.initializeApp();
@@ -75,12 +75,9 @@ export const onSessionDataWritten = onValueWritten({
 
   const breaks          = parseBreaksFromRtdb(data.breaks);
   const manualBreaksMinutes = calculateManualBreaksMinutes(breaks);
-  const projectedBreakMinutesTarget = calculateAppliedBreakMinutes(WORK_TIME_TARGET_MINUTES, manualBreaksMinutes);
-  const projectedBreakMinutesLimit  = calculateAppliedBreakMinutes(MAX_WORK_LIMIT_MINUTES,  manualBreaksMinutes);
-
-  // Calculate projected finish times
-  const targetFinishTimeMillis  = startTimeMillis + (WORK_TIME_TARGET_MINUTES + projectedBreakMinutesTarget) * 60 * 1000;
-  const tenHoursFinishTimeMillis = startTimeMillis + (MAX_WORK_LIMIT_MINUTES   + projectedBreakMinutesLimit)  * 60 * 1000;
+  // Calculate projected finish times (always convert net targets to gross via shared helper)
+  const targetFinishTimeMillis  = startTimeMillis + grossTimeForNetTarget(WORK_TIME_TARGET_MINUTES, manualBreaksMinutes) * 60 * 1000;
+  const tenHoursFinishTimeMillis = startTimeMillis + grossTimeForNetTarget(MAX_WORK_LIMIT_MINUTES,   manualBreaksMinutes) * 60 * 1000;
 
   const queue = getFunctions().taskQueue<PushPayload>('onSendPushNotification');
   const basePayload = { userId, startTimeMillis, breaksDurationMinutes: manualBreaksMinutes };
@@ -92,8 +89,7 @@ export const onSessionDataWritten = onValueWritten({
   if (typeof data.dailyMaxOvertimeMinutes === 'number') {
     const dailyMaxWorkMin  = WORK_TIME_TARGET_MINUTES + data.dailyMaxOvertimeMinutes;
     if (dailyMaxWorkMin < MAX_WORK_LIMIT_MINUTES) {
-      const dailyMaxBreakMin  = calculateAppliedBreakMinutes(dailyMaxWorkMin, manualBreaksMinutes);
-      const dailyMaxTimeMillis = startTimeMillis + (dailyMaxWorkMin + dailyMaxBreakMin) * 60 * 1000;
+      const dailyMaxTimeMillis = startTimeMillis + grossTimeForNetTarget(dailyMaxWorkMin, manualBreaksMinutes) * 60 * 1000;
       await scheduleNotification(
         queue,
         { ...basePayload, type: 'DAILY_MAX', maxOvertimeMinutes: data.dailyMaxOvertimeMinutes },

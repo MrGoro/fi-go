@@ -68,4 +68,22 @@ describe('grossTimeForNetTarget', () => {
   it('switches to the 45 min zone-2 break above 9h net', () => {
     expect(grossTimeForNetTarget(541, 0)).toBe(586);
   });
+
+  it('adds no legal break when the net target is below the 6h threshold', () => {
+    // Regression: daily max -2h03 → net target 333 min reached at 11:33 after a 06:00 start.
+    expect(grossTimeForNetTarget(456 - 123, 0)).toBe(333);
+    expect(grossTimeForNetTarget(360, 0)).toBe(360);
+    // Manual breaks still extend the wall-clock finish time.
+    expect(grossTimeForNetTarget(333, 10)).toBe(343);
+  });
+
+  it('always reaches the requested net target using the real break calculation', () => {
+    for (const manual of [0, 10, 20, 30, 35, 45, 60]) {
+      for (let target = 0; target <= 600; target++) {
+        const gross = grossTimeForNetTarget(target, manual);
+        const applied = calculateAppliedBreakMinutes(gross, manual);
+        expect(Math.max(0, gross - applied)).toBe(target);
+      }
+    }
+  });
 });

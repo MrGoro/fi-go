@@ -62,7 +62,8 @@ export function calculateManualBreaksMinutes(
 
 /**
  * The break that will be applied (= max of legal minimum and manual) for a given
- * gross-work-time. Pass the current grossMin for the live value.
+ * GROSS-work-time. Pass the current grossMin for the live value. Never pass a net
+ * target here — use grossTimeForNetTarget() to convert a net target to gross minutes.
  */
 export function calculateAppliedBreakMinutes(grossWorkMinutes: number, manualBreaksMinutes: number): number {
   const legalBreaksMinutes = calculateLegalMinimumBreakMinutes(grossWorkMinutes);
@@ -74,10 +75,14 @@ export function calculateAppliedBreakMinutes(grossWorkMinutes: number, manualBre
  * net-work-time target is reached. Correctly accounts for zone-1 and zone-2 breaks.
  *
  * gross = net + appliedBreak(gross) — this inverts that relation analytically:
- *   - net ≤ BREAK_RULE_2_THRESHOLD_MINUTES (540): break = max(30, manual)
- *   - net >  BREAK_RULE_2_THRESHOLD_MINUTES (540): break = max(45, manual)
+ *   - net ≤ 360 (before any ArbZG break is due): break = manual
+ *   - 360 < net ≤ BREAK_RULE_2_THRESHOLD_MINUTES (540): break = max(30, manual)
+ *   - net >  540: break = max(45, manual)
  */
 export function grossTimeForNetTarget(netMin: number, manualBreaksMin: number): number {
+  if (netMin <= BREAK_RULE_1_THRESHOLD_MINUTES) {
+    return netMin + manualBreaksMin;
+  }
   const breakAmount = netMin <= BREAK_RULE_2_THRESHOLD_MINUTES
     ? Math.max(BREAK_RULE_1_REQUIRED_MINUTES, manualBreaksMin)
     : Math.max(BREAK_RULE_2_REQUIRED_MINUTES, manualBreaksMin);
