@@ -18,14 +18,14 @@
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
     "firebase-admin": "^13.10.0",
-    "firebase-functions": "^7.4.0"
+    "firebase-functions": "^7.4.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.16.0",
-    "typescript-eslint": "^8.75.0",
+    "eslint": "^10.17.0",
+    "typescript-eslint": "^8.76.0",
     "firebase-functions-test": "^3.5.0",
-    "firebase-tools": "^15.39.0",
+    "firebase-tools": "^15.40.0",
     "typescript": "^6.0.3"
   },
   "private": true
